@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/cmds/cmd_run_commands.cpp
+ * Content size  : 2918
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : 89f6393f6078b0f7fc737cb7168f7cd5
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "cmd_run_commands.hpp"
 
 #include "mods/misc/visual.hpp"
@@ -70,6 +88,11 @@ verr RunCommand(VHGGUF & gguf, const CLIArgs &args)
                 for(size_t i=0;i<arru16.size();i++)
                     arru8[i] = arru16[i]>>15;
 
+                // Misc
+                // cmdShowSignsMap(data, 32, 64);
+                bool boolarray = true;
+                ShowBitField2D(arru8, 512, boolarray);
+
             } else if(args.param_tensor_only_e) {
 
                 for(size_t i=0;i<arru16.size();i++)
@@ -102,12 +125,17 @@ verr RunCommand(VHGGUF & gguf, const CLIArgs &args)
         if (!outfile.write(arru8.data(), arru8.size()))
             return verrmsg(2, "Cant save tensor data to file: " + args.saveTensorFile);
 
-        // Misc
-        // cmdShowSignsMap(data, 32, 64);
-        ShowBitField2D(arru8, 256);
-
         return vok;
     }
 
     return vok;
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/cmds/cmd_run_commands.cpp
+ * Revision         : 0.2.2
+ * Content size     : 2918
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : 89f6393f6078b0f7fc737cb7168f7cd5
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

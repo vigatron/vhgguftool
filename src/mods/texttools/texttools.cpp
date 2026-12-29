@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/texttools/texttools.cpp
+ * Content size  : 1424
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : b506c178eee6fe6bf7509ce59931a99e
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "texttools.hpp"
 
 #include "vhplatform.hpp"
@@ -52,3 +70,12 @@ std::string smartsize(size_t val)
 
     return std::to_string(val / t) + "T";
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/texttools/texttools.cpp
+ * Revision         : 0.2.2
+ * Content size     : 1424
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : b506c178eee6fe6bf7509ce59931a99e
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

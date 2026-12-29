@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gguf/vhgguftensor.cpp
+ * Content size  : 8822
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : 0eb2e60e1df00995cadd77972207935f
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "vhgguftensor.hpp"
 
 /** @brief Calculate the total number of elements in the tensor. */
@@ -262,3 +280,12 @@ void VHGUFFTensor::dump(u64 data_start, u64 file_size) const
 
     std::cout << "\n";
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gguf/vhgguftensor.cpp
+ * Revision         : 0.2.2
+ * Content size     : 8822
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : 0eb2e60e1df00995cadd77972207935f
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

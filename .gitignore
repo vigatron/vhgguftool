@@ -5,7 +5,6 @@ build
 #
 rules
 
-
 # AI Models folder
 *.gguf
 
@@ -13,6 +12,7 @@ models
 
 modelsdata
 
+extracted
 
 # Temporary folder
 tmp
@@ -25,3 +25,7 @@ compile_commands.json
 
 #
 AGENTS.md
+
+__pycache__
+
+ai

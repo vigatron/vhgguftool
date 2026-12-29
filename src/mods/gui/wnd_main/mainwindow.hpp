@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gui/wnd_main/mainwindow.hpp
+ * Content size  : 5286
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : 8c5e90882337a2992e982d2c8769ca0b
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 /**
  * @file mainwindow.hpp
  * @brief Главное окно графического интерфейса vhgguftool.
@@ -9,25 +27,27 @@
 
 #include "aiplatform.hpp"
 #include "mods/cli/cli.hpp"
-#include "gguf/vhgguf.hpp"
+#include "gguf/vhggufmodel/vhggufmodel.hpp"
 
 #include <string>
 
-class QWidget;
+class QTabWidget;
 class QVBoxLayout;
-class QSplitter;
-class QLabel;
+class QWidget;
 class VHWidgetGGUFMetadata;
 class VHWidgetGGUFTensors;
+class VHWidgetGGUFPackTensors;
+class VHWidgetGGUFPackCtl;
+class VHWidgetGGUFPackProcess;
 class VHWidgetStatusBar;
 class VHWidgetMenu;
 
 /**
  * @brief Главное окно приложения vhgguftool на Qt6 Widgets.
- * @details Центральный виджет с горизонтальным разделителем:
- *          слева — два виджета один над другим (Meta Info сверху,
- *          Tensors снизу, 70% ширины), справа — зарезервированное
- *          место (30% ширины) под будущую визуализацию.
+ * @details Центральный виджет — QTabWidget с тремя вкладками:
+ *          Meta Info, Tensors и Pack Tensors (выбор и упаковка
+ *          2D BF16-тензоров; на вкладке Pack Tensors виджет
+ *          VHWidgetGGUFPackCtl расположен под VHWidgetGGUFPackTensors).
  *          Создание элементов выполняется в CreateObjects(),
  *          формирование layout — в CreateLayout().
  */
@@ -80,28 +100,49 @@ private:
     void CreateLayout();
 
     /**
+     * @brief Устанавливает начальный размер главного окна.
+     * @details Если доступная область основного экрана вмещает 1200x900,
+     *          окно получает размер 1200x900. Иначе остаётся текущий
+     *          размер 800x600.
+     */
+    void ApplyStartupSize();
+
+    /**
      * @brief Обрабатывает выбор "Load Model ..." в главном меню.
-     * @details Открывает диалог выбора .gguf файла, сканирует его во временный
-     *          объект VHGGUF и при успехе подменяет текущую модель (старая
-     *          модель при ошибке сохраняется). После успешной загрузки
-     *          обновляет деревья Metadata/Tensors и строку состояния.
+     * @details Открывает диалог выбора .gguf файла и загружает его через
+     *          VHGGUFModel::Load() (старая модель при ошибке сохраняется).
+     *          После успешной загрузки обновляет деревья
+     *          Metadata/Tensors/PackTensors и строку состояния.
      */
     void onLoadModelRequested();
 
-    VHGGUF m_gguf;
+    /**
+     * @brief Обрабатывает нажатие кнопки «Pack» в VHWidgetGGUFPackCtl.
+     * @details Показывает окно процесса упаковки для текущей модели.
+     */
+    void onPackRequested();
+
+    VHGGUFModel m_model;
     CLIArgs m_args;
     verr m_exitCode = vok;
 
-    QWidget * m_centralWidget = nullptr;
-    QVBoxLayout * m_mainLayout = nullptr;
-    QSplitter * m_splitter = nullptr;
-    QWidget * m_leftWidget = nullptr;
-    QVBoxLayout * m_leftLayout = nullptr;
+    QTabWidget * m_tabWidget = nullptr;
     VHWidgetGGUFMetadata * m_metadataWidget = nullptr;
     VHWidgetGGUFTensors * m_tensorsWidget = nullptr;
-    QWidget * m_rightWidget = nullptr;
-    QVBoxLayout * m_rightLayout = nullptr;
-    QLabel * m_rightLabel = nullptr;
+    QWidget * m_packTabWidget = nullptr;
+    QVBoxLayout * m_packTabLayout = nullptr;
+    VHWidgetGGUFPackTensors * m_packTensorsWidget = nullptr;
+    VHWidgetGGUFPackCtl * m_packCtlWidget = nullptr;
+    VHWidgetGGUFPackProcess * m_packProcessWidget = nullptr;
     VHWidgetStatusBar * m_statusBar = nullptr;
     VHWidgetMenu * m_menuBar = nullptr;
 };
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gui/wnd_main/mainwindow.hpp
+ * Revision         : 0.2.2
+ * Content size     : 5286
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : 8c5e90882337a2992e982d2c8769ca0b
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */
