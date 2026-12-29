@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gui/wdg_statusbar/wdg_statusbar.hpp
+ * Content size  : 2552
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : 08492133b72592192278663e17970c61
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 /**
  * @file wdg_statusbar.hpp
  * @brief Строка состояния главного окна с зарезервированными полями.
@@ -62,3 +80,12 @@ private:
     VLineSep * m_sep4 = nullptr;
     QLabel * m_labelReserved = nullptr;
 };
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gui/wdg_statusbar/wdg_statusbar.hpp
+ * Revision         : 0.2.2
+ * Content size     : 2552
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : 08492133b72592192278663e17970c61
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

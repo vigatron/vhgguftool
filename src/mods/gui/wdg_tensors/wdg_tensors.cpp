@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gui/wdg_tensors/wdg_tensors.cpp
+ * Content size  : 6364
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : f73d1e1fd472171a49fbae1b59706a24
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 /**
  * @file wdg_tensors.cpp
  * @brief Реализация виджета отображения списка тензоров модели gguf.
@@ -5,11 +23,12 @@
 
 #include "wdg_tensors.hpp"
 
-#include "gguf/vhgguf.hpp"
+#include "gguf/vhggufmodel/vhggufmodel.hpp"
 #include "gguf/vhgguftensor.hpp"
 #include "texttools/texttools.hpp"
 #include "wdg_tensoritem/wdg_tensoritem.hpp"
 
+#include <QGroupBox>
 #include <QHeaderView>
 #include <QTreeWidget>
 #include <QVariant>
@@ -42,7 +61,10 @@ void VHWidgetGGUFTensors::CreateObjects()
 {
     m_layout = new QVBoxLayout(this);
 
-    m_tree = new QTreeWidget(this);
+    // Главный элемент — групповая рамка со списком тензоров.
+    m_box = new QGroupBox(QStringLiteral("Tensors List"), this);
+
+    m_tree = new QTreeWidget(m_box);
     m_tree->setColumnCount(6);
     m_tree->setHeaderLabels({
         QStringLiteral("Name"),
@@ -64,6 +86,11 @@ void VHWidgetGGUFTensors::CreateObjects()
     // Сортировка по колонкам (клик по заголовку); стартовый порядок — по Name.
     m_tree->setSortingEnabled(true);
     m_tree->sortByColumn(0, Qt::AscendingOrder);
+
+    // Помещаем дерево внутрь групповой рамки.
+    auto *boxLayout = new QVBoxLayout(m_box);
+    boxLayout->setContentsMargins(6, 6, 6, 6);
+    boxLayout->addWidget(m_tree);
 }
 
 /**
@@ -72,14 +99,14 @@ void VHWidgetGGUFTensors::CreateObjects()
 void VHWidgetGGUFTensors::CreateLayout()
 {
     m_layout->setContentsMargins(0, 0, 0, 0);
-    m_layout->addWidget(m_tree);
+    m_layout->addWidget(m_box);
 }
 
 /**
  * @brief Загружает список тензоров из модели.
- * @param gguf Указатель на модель gguf (может быть пустым).
+ * @param model Указатель на модель gguf (может быть пустым).
  */
-void VHWidgetGGUFTensors::setModel(const VHGGUF * gguf)
+void VHWidgetGGUFTensors::setModel(const VHGGUFModel * model)
 {
     // Запоминаем текущую сортировку, чтобы восстановить её после наполнения.
     const int sortColumn = m_tree->header()->sortIndicatorSection();
@@ -89,12 +116,12 @@ void VHWidgetGGUFTensors::setModel(const VHGGUF * gguf)
     m_tree->setSortingEnabled(false);
     m_tree->clear();
 
-    if (gguf) {
-        const u64 data_start = gguf->get_data_start();
-        const u64 count = gguf->get_tensor_count();
+    if (model) {
+        const u64 data_start = model->get_data_start();
+        const u64 count = model->get_tensor_count();
 
         for (u64 i = 0; i < count; ++i) {
-            const VHGUFFTensor &t = gguf->GetTensor(static_cast<std::size_t>(i));
+            const VHGUFFTensor &t = model->GetTensor(static_cast<std::size_t>(i));
 
             QString shape;
             for (std::size_t d = 0; d < t.dims.size(); ++d) {
@@ -146,3 +173,12 @@ void VHWidgetGGUFTensors::setModel(const VHGGUF * gguf)
     m_tree->setSortingEnabled(true);
     m_tree->sortByColumn(sortColumn, sortOrder);
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gui/wdg_tensors/wdg_tensors.cpp
+ * Revision         : 0.2.2
+ * Content size     : 6364
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : f73d1e1fd472171a49fbae1b59706a24
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

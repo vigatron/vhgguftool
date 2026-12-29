@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gui/wdg_metadata/wdg_metadata.cpp
+ * Content size  : 4243
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : b9947c2fd543250e5fe61550c4ddbe8e
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 /**
  * @file wdg_metadata.cpp
  * @brief Реализация виджета отображения Meta Info модели gguf.
@@ -5,8 +23,8 @@
 
 #include "wdg_metadata.hpp"
 
-#include "gguf/vhgguf.hpp"
 #include "gguf/vhggufmetainfo.hpp"
+#include "gguf/vhggufmodel/vhggufmodel.hpp"
 
 #include <QHeaderView>
 #include <QTreeWidget>
@@ -65,21 +83,21 @@ void VHWidgetGGUFMetadata::CreateLayout()
 
 /**
  * @brief Загружает список metadata из модели.
- * @details При `gguf == nullptr` дерево очищается. Многострочное поле
+ * @details При `model == nullptr` дерево очищается. Многострочное поле
  *          Value сокращается до одной строки с `...` в конце (полное
  *          значение доступно через всплывающую подсказку).
- * @param gguf Указатель на модель gguf (может быть пустым).
+ * @param model Указатель на модель gguf (может быть пустым).
  */
-void VHWidgetGGUFMetadata::setModel(const VHGGUF * gguf)
+void VHWidgetGGUFMetadata::setModel(const VHGGUFModel * model)
 {
     m_tree->clear();
 
-    if (!gguf)
+    if (!model)
         return;
 
-    const u64 count = gguf->get_metadata_count();
+    const u64 count = model->get_metadata_count();
     for (u64 i = 0; i < count; ++i) {
-        const VHGUFFMetaInfo &meta = gguf->GetMeta(static_cast<std::size_t>(i));
+        const VHGUFFMetaInfo &meta = model->GetMeta(static_cast<std::size_t>(i));
 
         // Value может быть многострочным: показываем одну строку + "...".
         const QString fullValue = QString::fromStdString(meta.value_string());
@@ -105,3 +123,12 @@ void VHWidgetGGUFMetadata::setModel(const VHGGUF * gguf)
         item->setToolTip(4, fullValue);
     }
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gui/wdg_metadata/wdg_metadata.cpp
+ * Revision         : 0.2.2
+ * Content size     : 4243
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : b9947c2fd543250e5fe61550c4ddbe8e
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

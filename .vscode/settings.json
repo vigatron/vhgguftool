@@ -4,9 +4,10 @@
 
             // "--help",
             // "--version",
-            "-gui",
+            // "-gui",
 
-            "-model-file", "../models/Qwen3.5-0.8B-bf16.gguf",
+            "-model-file", "../models/Qwen3.5-0.8B-BF16.gguf",
+            // "-model-file", "../models/Qwen3.5-9B-BF16.gguf",
             // "-model-file", "../models/SmolLM2-135M-Instruct-f16.gguf",
 
             // "-model-file", "../models/Qwen2.5-3B-Instruct-Q4_K_M.gguf",
@@ -21,9 +22,9 @@
 
 
             //
-            "-show-model-info",
-            "-show-metadata-list",
-            "-show-tensors-list",
+            // "-show-model-info",
+            // "-show-metadata-list",
+            // "-show-tensors-list",
             // "-show-all"
 
             // "-cmd-extract-metadata",
@@ -41,9 +42,11 @@
             // "-cmd-extract-tensordata",
             // "-param-tensor-name", "blk.0.attn_qkv.weight",
             // "-param-tensor-laynum", "0", // Starting layer
-            // "-param-tensor-laycnt", "4", // All layers
-            // "-save-tensor-file", "Qwen3.5-0.8B-bf16.blk.0.attn_qkv.weight_0_4_s.bin",
-            // "-param-tensor-only-s",
+            // "-param-tensor-laycnt", "0", // All layers
+            // // "-save-tensor-file", "Qwen3.5-0.8B-bf16.blk.0.attn_qkv.weight_0_4_s.bin",
+            // "-save-tensor-file", "Qwen3.5-9B-bf16.blk.0.attn_qkv.weight_0_all_e.bin",
+            // "-param-tensor-only-e",
+
 
             // --------------
             // QWEN CODER 2.5
@@ -63,12 +66,87 @@
             // "-param-meta-key", "tokenizer.ggml.merges",
             // "-save-meta-file", "tokenizer.ggml.merges.bin",
 
-            // // *** Tensors
+            // // *** `token_embd`
 
-            // // // Command: Extract Tensor
+            // // Command: Extract BF16 from=0 cnt=4
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "token_embd.weight",
+            // "-param-tensor-laynum", "0",
+            // "-param-tensor-laycnt", "4",
+            // "-save-tensor-file", "Qwen3.5-0.8B-bf16.token_embd.weight_n0_cnt4_bf16.bin",
+
+
+            // // Command: Extract EXP from single token_embd #0
             // "-cmd-extract-tensordata",
             // "-param-tensor-name", "token_embd.weight",
             // "-param-tensor-laynum", "0", // Starting layer
+            // "-param-tensor-laycnt", "1",
+            // "-save-tensor-file", "Qwen3.5-0.8B-bf16.token_embd.weight_nr0_1_e.bin",
+            // "-param-tensor-only-e",
+
+            // // Command: Extract EXP from single token_embd #0
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "token_embd.weight",
+            // "-param-tensor-laynum", "0", // Starting layer
+            // "-param-tensor-laycnt", "4",
+            // "-save-tensor-file", "Qwen3.5-0.8B-bf16.token_embd.weight_n0_cnt4_e.bin",
+            // "-param-tensor-only-e",
+
+            // BLOCK #0
+
+            // // --------------------------------------------------------------------------
+            // // Command: Extract BF16 : blk.0.attn_gate.weight
+            // // --------------------------------------------------------------------------
+            // "-model-file", "../models/Qwen3.5-0.8B-BF16.gguf",
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "blk.0.attn_gate.weight",
+            // "-param-tensor-laynum", "0",
+            // "-param-tensor-laycnt", "0",
+            // "-save-tensor-file", "../extracted/Qwen3.5-0.8B-bf16.blk.0.attn_gate.weight.bin",
+
+            // // --------------------------------------------------------------------------
+            // // Command: Extract BF16 : blk.0.attn_qkv.weight
+            // // --------------------------------------------------------------------------
+            // "-model-file", "../models/Qwen3.5-0.8B-BF16.gguf",
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "blk.0.attn_qkv.weight",
+            // "-param-tensor-laynum", "0",
+            // "-param-tensor-laycnt", "0",
+            // "-save-tensor-file", "../extracted/Qwen3.5-0.8B-bf16.blk.0.attn_qkv.weight.bin",
+
+            // BLOCK #1
+
+            // // --------------------------------------------------------------------------
+            // // Command: Extract BF16 : blk.1.attn_gate.weight
+            // // --------------------------------------------------------------------------
+            // "-model-file", "../models/Qwen3.5-0.8B-BF16.gguf",
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "blk.1.attn_gate.weight",
+            // "-param-tensor-laynum", "0",
+            // "-param-tensor-laycnt", "0",
+            // "-save-tensor-file", "../extracted/Qwen3.5-0.8B-bf16.blk.1.attn_gate.weight.bin",
+
+
+            // // --------------------------------------------------------------------------
+            // // Command: Extract BF16 : token_embd #0 x 16
+            // // --------------------------------------------------------------------------
+            // "-model-file", "../models/Qwen3.5-0.8B-BF16.gguf",
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "token_embd.weight",
+            // "-param-tensor-laynum", "0",
+            // "-param-tensor-laycnt", "16",
+            // "-save-tensor-file", "../extracted/Qwen3.5-0.8B-bf16.token_embd.weight_n0_cnt16.bin",
+
+            // // --------------------------------------------------------------------------
+            // // Command: Extract EXP : token_embd #0 x 16
+            // // --------------------------------------------------------------------------
+            // "-model-file", "../models/Qwen3.5-0.8B-BF16.gguf",
+            // "-cmd-extract-tensordata",
+            // "-param-tensor-name", "token_embd.weight",
+            // "-param-tensor-laynum", "0",
+            // "-param-tensor-laycnt", "16",
+            // "-save-tensor-file", "Qwen3.5-0.8B-bf16.token_embd.weight_n0_cnt16_e.bin",
+            // "-param-tensor-only-e"
 
             // "-param-tensor-laycnt", "1", // All layers
             // "-save-tensor-file", "Qwen3.5-0.8B-bf16.token_embd.weight_nr0_1.bin",

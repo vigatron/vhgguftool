@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gui/wnd_main/mainwindow.cpp
+ * Content size  : 10763
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : 9e710f4fc7f602379c9357e360b9c8f4
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 /**
  * @file mainwindow.cpp
  * @brief Реализация главного окна графического интерфейса.
@@ -6,6 +24,8 @@
 #include "mainwindow.hpp"
 
 #include "gguf/vhgguf.hpp"
+#include "gguf/vhggufmodel/vhggufmodel.hpp"
+#include "iconsdb/vhiconsdb.hpp"
 #include "version_vhgguftool.h"
 
 #include "mods/scan/scan.hpp"
@@ -13,6 +33,9 @@
 
 #include "wdg_metadata/wdg_metadata.hpp"
 #include "wdg_tensors/wdg_tensors.hpp"
+#include "wdg_pack_tensors/wdg_pack_tensors.hpp"
+#include "wdg_pack_ctl/wdg_pack_ctl.hpp"
+#include "wdg_pack_process/wdg_pack_process.hpp"
 #include "wdg_statusbar/wdg_statusbar.hpp"
 #include "wdg_menu/wdg_menu.hpp"
 
@@ -20,9 +43,11 @@
 #include <QCursor>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QLabel>
+#include <QGuiApplication>
 #include <QMessageBox>
-#include <QSplitter>
+#include <QRect>
+#include <QScreen>
+#include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -45,24 +70,29 @@ MainWindow::MainWindow(const CLIArgs &args, QWidget *parent)
 
     setWindowTitle(QStringLiteral("vhgguftool v%1")
                        .arg(QString::fromStdString(VHGetVersionString())));
-    resize(800, 600);
+    ApplyStartupSize();
 
     if (m_args.modelFileName.size())
     {
 
         // Analise GGUF
-        if (vok != Scan_GGUF_File(m_gguf, m_args))
+        VHGGUF gguf;
+        if (vok != Scan_GGUF_File(gguf, m_args))
         {
             m_exitCode = verrmsg(2, "Error: .gguf model scan failed");
             return;
         }
 
         // run application
-        if (vok != RunCommand(m_gguf, m_args))
+        if (vok != RunCommand(gguf, m_args))
         {
             m_exitCode = verrmsg(3, "RunCommand() failed");
             return;
         }
+
+        // В GUI-режиме передаём уже просканированную модель во владение VHGGUFModel.
+        if (m_args.cmdGUI)
+            m_model.Adopt(std::move(gguf), m_args.modelFileName);
     }
 
     // CLI-режим (без -gui): интерфейс не строим
@@ -73,16 +103,26 @@ MainWindow::MainWindow(const CLIArgs &args, QWidget *parent)
     }
 
     // Подсчёт параметров для строки состояния.
-    const u64 metadataCount = m_gguf.get_metadata_count();
-    const u64 tensorCount = m_gguf.get_tensor_count();
+    const u64 metadataCount = m_model.get_metadata_count();
+    const u64 tensorCount = m_model.get_tensor_count();
 
     CreateObjects(m_args.modelFileName, metadataCount, tensorCount);
     CreateLayout();
-    setCentralWidget(m_centralWidget);
+    setCentralWidget(m_tabWidget);
+
+    // ArraysCount (QSpinBox) управляет расчётом колонки Parts в дереве.
+    connect(m_packCtlWidget, &VHWidgetGGUFPackCtl::arraysCountChanged,
+            m_packTensorsWidget, &VHWidgetGGUFPackTensors::setArraysCount);
+    m_packTensorsWidget->setArraysCount(m_packCtlWidget->arraysCount());
+
+    // Запуск процесса упаковки по кнопке «Pack».
+    connect(m_packCtlWidget, &VHWidgetGGUFPackCtl::packRequested,
+            this, &MainWindow::onPackRequested);
 
     // Наполняем виджеты данными модели.
-    m_metadataWidget->setModel(&m_gguf);
-    m_tensorsWidget->setModel(&m_gguf);
+    m_metadataWidget->setModel(&m_model);
+    m_tensorsWidget->setModel(&m_model);
+    m_packTensorsWidget->setModel(&m_model);
 
     // Строка состояния и главное меню.
     setStatusBar(m_statusBar);
@@ -125,25 +165,22 @@ int MainWindow::Run()
 void MainWindow::CreateObjects(const std::string &modelFile, u64 metadataCount,
                                u64 tensorCount)
 {
-    // Центральный виджет.
-    m_centralWidget = new QWidget(this);
-    m_mainLayout = new QVBoxLayout(m_centralWidget);
+    // Центральный виджет — вкладки.
+    m_tabWidget = new QTabWidget(this);
 
-    // Горизонтальный разделитель.
-    m_splitter = new QSplitter(Qt::Horizontal, m_centralWidget);
+    // Три вкладки внутри QTabWidget.
+    m_metadataWidget = new VHWidgetGGUFMetadata(m_tabWidget);
+    m_tensorsWidget = new VHWidgetGGUFTensors(m_tabWidget);
 
-    // Левая часть — два виджета один над другим.
-    m_leftWidget = new QWidget(m_splitter);
-    m_leftLayout = new QVBoxLayout(m_leftWidget);
+    // Вкладка Pack Tensors: дерево тензоров, под ним — управление упаковкой.
+    m_packTabWidget = new QWidget(m_tabWidget);
+    m_packTabLayout = new QVBoxLayout(m_packTabWidget);
+    m_packTensorsWidget = new VHWidgetGGUFPackTensors(m_packTabWidget);
+    m_packCtlWidget = new VHWidgetGGUFPackCtl(m_packTabWidget);
 
-    m_metadataWidget = new VHWidgetGGUFMetadata(m_leftWidget);
-    m_tensorsWidget = new VHWidgetGGUFTensors(m_leftWidget);
-
-    // Правая часть — зарезервирована на будущее.
-    m_rightWidget = new QWidget(m_splitter);
-    m_rightLayout = new QVBoxLayout(m_rightWidget);
-    m_rightLabel = new QLabel(QStringLiteral("Reserved"), m_rightWidget);
-    m_rightLabel->setAlignment(Qt::AlignCenter);
+    // Отдельное окно процесса упаковки: создаётся скрытым, в layout не входит.
+    m_packProcessWidget = new VHWidgetGGUFPackProcess(this);
+    m_packProcessWidget->setSourceWidgets(m_packTensorsWidget, m_packCtlWidget);
 
     // Строка состояния с моделью, количеством metadata и tensors.
     m_statusBar = new VHWidgetStatusBar(modelFile, metadataCount, tensorCount, this);
@@ -157,37 +194,47 @@ void MainWindow::CreateObjects(const std::string &modelFile, u64 metadataCount,
  */
 void MainWindow::CreateLayout()
 {
-    // Центральный layout.
-    m_mainLayout->setContentsMargins(0, 0, 0, 0);
+    m_tabWidget->addTab(m_metadataWidget, VHIconsDB::GetIcon("info"),
+                        QStringLiteral("Meta Info"));
+    m_tabWidget->addTab(m_tensorsWidget, VHIconsDB::GetIcon("menu"),
+                        QStringLiteral("Tensors"));
+    m_packTabLayout->setContentsMargins(0, 0, 0, 0);
+    m_packTabLayout->addWidget(m_packTensorsWidget, 1);
+    m_packTabLayout->addWidget(m_packCtlWidget);
+    m_tabWidget->addTab(m_packTabWidget, VHIconsDB::GetIcon("package"),
+                        QStringLiteral("Pack Tensors"));
+}
 
-    // Левый вертикальный layout.
-    m_leftLayout->setContentsMargins(0, 0, 0, 0);
-    m_leftLayout->addWidget(m_metadataWidget);
-    m_leftLayout->addWidget(m_tensorsWidget);
+/**
+ * @brief Устанавливает начальный размер главного окна.
+ * @details Если доступная область основного экрана вмещает 1200x900,
+ *          окно получает размер 1200x900. Иначе остаётся текущий
+ *          размер 800x600.
+ */
+void MainWindow::ApplyStartupSize()
+{
+    constexpr int kDefaultWidth = 800;
+    constexpr int kDefaultHeight = 600;
+    constexpr int kPreferredWidth = 1200;
+    constexpr int kPreferredHeight = 900;
 
-    // Правый вертикальный layout.
-    m_rightLayout->addWidget(m_rightLabel);
+    resize(kDefaultWidth, kDefaultHeight);
 
-    // Собираем горизонтальный разделитель.
-    m_splitter->addWidget(m_leftWidget);
-    m_splitter->addWidget(m_rightWidget);
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    if (!screen)
+        return;
 
-    // Левая часть занимает 70% ширины, правая — остальные 30%.
-    m_splitter->setStretchFactor(0, 7);
-    m_splitter->setStretchFactor(1, 3);
-    m_splitter->setSizes({560, 240});
-
-    // Добавляем разделитель в центральный layout.
-    m_mainLayout->addWidget(m_splitter);
+    const QRect avail = screen->availableGeometry();
+    if (avail.width() >= kPreferredWidth && avail.height() >= kPreferredHeight)
+        resize(kPreferredWidth, kPreferredHeight);
 }
 
 /**
  * @brief Обрабатывает выбор "Load Model ..." в главном меню.
- * @details Открывает диалог выбора .gguf файла, сканирует его во временный
- *          объект VHGGUF и при успехе подменяет текущую модель через move.
- *          При ошибке сканирования текущая модель остаётся без изменений.
- *          После успешной загрузки обновляет деревья Metadata/Tensors
- *          и строку состояния.
+ * @details Открывает диалог выбора .gguf файла и загружает его через
+ *          VHGGUFModel::Load(). При ошибке загрузки текущая модель остаётся
+ *          без изменений. После успешной загрузки обновляет деревья
+ *          Metadata/Tensors/PackTensors и строку состояния.
  */
 void MainWindow::onLoadModelRequested()
 {
@@ -204,16 +251,14 @@ void MainWindow::onLoadModelRequested()
     if (fileName.isEmpty())
         return;
 
-    CLIArgs newArgs = m_args;
-    newArgs.modelFileName = fileName.toStdString();
+    const std::string modelPath = fileName.toStdString();
 
-    // Сканируем во временную модель: при ошибке текущая останется нетронутой.
+    // Загружаем атомарно: при ошибке текущая модель останется нетронутой.
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    VHGGUF tmp;
-    const verr scanResult = Scan_GGUF_File(tmp, newArgs);
+    const verr loadResult = m_model.Load(modelPath);
     QApplication::restoreOverrideCursor();
 
-    if (vok != scanResult)
+    if (vok != loadResult)
     {
         QMessageBox::critical(
             this,
@@ -223,13 +268,31 @@ void MainWindow::onLoadModelRequested()
         return;
     }
 
-    m_gguf = std::move(tmp);
-    m_args = std::move(newArgs);
+    m_args.modelFileName = modelPath;
 
     // Обновляем деревья и строку состояния новой моделью.
-    m_metadataWidget->setModel(&m_gguf);
-    m_tensorsWidget->setModel(&m_gguf);
+    m_metadataWidget->setModel(&m_model);
+    m_tensorsWidget->setModel(&m_model);
+    m_packTensorsWidget->setModel(&m_model);
     m_statusBar->setModelInfo(m_args.modelFileName,
-                              m_gguf.get_metadata_count(),
-                              m_gguf.get_tensor_count());
+                              m_model.get_metadata_count(),
+                              m_model.get_tensor_count());
 }
+
+/**
+ * @brief Обрабатывает нажатие кнопки «Pack» в VHWidgetGGUFPackCtl.
+ * @details Показывает окно процесса упаковки для текущей модели.
+ */
+void MainWindow::onPackRequested()
+{
+    m_packProcessWidget->StartProcess(&m_model);
+}
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gui/wnd_main/mainwindow.cpp
+ * Revision         : 0.2.2
+ * Content size     : 10763
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : 9e710f4fc7f602379c9357e360b9c8f4
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

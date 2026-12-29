@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(vhgguftool VERSION 0.2.0 LANGUAGES CXX)
+project(vhgguftool VERSION 0.2.2 LANGUAGES CXX)
 
 # set(CMAKE_BUILD_TYPE "Release")
 # set(CMAKE_BUILD_TYPE "MinSizeRel")
@@ -43,6 +43,7 @@ set(VHGGUITOOL_CORE_SOURCES
     src/mods/gguf/vhgguf.cpp
     src/mods/gguf/vhggufmetainfo.cpp
     src/mods/gguf/vhgguftensor.cpp
+    src/mods/gguf/vhggufmodel/vhggufmodel.cpp
     src/mods/texttools/texttools.cpp
     src/mods/scan/scan.cpp
     src/mods/cmds/cmd_show_signs_map.cpp
@@ -79,12 +80,18 @@ if(VHGGUITOOL_BUILD_CLI)
         src/mods/gui/wnd_main/mainwindow.cpp
         src/mods/gui/wdg_metadata/wdg_metadata.cpp
         src/mods/gui/wdg_tensors/wdg_tensors.cpp
+        src/mods/gui/wdg_pack_tensors/wdg_pack_tensors.cpp
+        src/mods/gui/wdg_pack_ctl/wdg_pack_ctl.cpp
+        src/mods/gui/wdg_pack_process/wdg_pack_process.cpp
         src/mods/gui/wdg_statusbar/wdg_statusbar.cpp
         src/mods/gui/wdg_tensoritem/wdg_tensoritem.cpp
+        src/mods/gui/wdg_selecttensoritem/wdg_selecttensoritem.cpp
         src/mods/gui/wdg_vlinesep/vlinesep.cpp
         src/mods/gui/wdg_hlinesep/hlinesep.cpp
         src/mods/gui/wdg_menu/wdg_menu.cpp
         src/mods/cli/cli.cpp
+        src/iconsdb/vhiconsdb.cpp
+        src/mods/pushk_caller/vhpushkcaller.cpp
     )
 
     # moc для классов с Q_OBJECT (MainWindow).

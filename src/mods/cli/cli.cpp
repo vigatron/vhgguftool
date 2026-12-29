@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/cli/cli.cpp
+ * Content size  : 5792
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : 22854d24e11e416e948570f87dec87d5
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "cli.hpp"
 #include "argsparser.hpp"
 #include "version_vhgguftool.h"
@@ -88,7 +106,8 @@ verr ParseCLI(CLIArgs &args, int argc, char **argv)
     // Извлечение значений в структуру
     args.modelFileName = parser.GetFileName("-model-file");
 
-    if (args.cmd == "-gui") {
+    // GUI mode ?
+    if ((args.cmd == "-gui") || args.cmd.empty()) {
         args.cmdGUI = true;
         return vok;
     }
@@ -155,3 +174,12 @@ verr ParseCLI(CLIArgs &args, int argc, char **argv)
 
     return vok;
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/cli/cli.cpp
+ * Revision         : 0.2.2
+ * Content size     : 5792
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : 22854d24e11e416e948570f87dec87d5
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

@@ -1,3 +1,21 @@
+/* ======================================================================================
+ * Library       : vhgguftool
+ * Description   : A C++17 CLI/GUI tool for analyzing GGUF v2/v3 models,
+ *                 extracting metadata and tensor data,
+ *                 and packing BF16 tensors with PushK compression tool.
+ * Revision      : 0.2.2
+ * Source        : https://github.com/vigatron/vhgguftool
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/mods/gguf/ggml_type.hpp
+ * Content size  : 1412
+ * Date / Time   : 29-12-2026 03:45:39
+ * MD5           : a86a83df66ff6abdf083bb9c4b3a7d0d
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 #pragma once
 
 // NOTE: always add types at the end of the enum to keep backward compatibility
@@ -48,3 +66,12 @@ enum ggml_type
     GGML_TYPE_Q2_0 = 42,
     GGML_TYPE_COUNT = 43,
 };
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : vhgguftool
+ * File             : src/mods/gguf/ggml_type.hpp
+ * Revision         : 0.2.2
+ * Content size     : 1412
+ * Date / Time      : 29-12-2026 03:45:39
+ * MD5              : a86a83df66ff6abdf083bb9c4b3a7d0d
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

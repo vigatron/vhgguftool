@@ -1,53 +1,62 @@
 # vhgguftool
 
-[![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
+[![Language](https://img.shields.io/badge/Language-C%2B%2B17-blue.svg)](https://isocpp.org/)
 [![CMake](https://img.shields.io/badge/CMake-3.16+-green.svg)](https://cmake.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/Version-0.2.0-orange.svg)](https://github.com/vigatron/vhgguftool/releases)
+[![Version](https://img.shields.io/badge/Version-0.2.2-orange.svg)](https://github.com/vigatron/vhgguftool/releases)
+[![Author](https://img.shields.io/badge/Author-V01G04A81-blue.svg)](https://github.com/vigatron)
+[![Date](https://img.shields.io/badge/Date-2026--12--29-brightgreen.svg)]()
 
 **Tool name** `vhgguftool`
 
-Author : V01G04A81 Viktor Glebov  
-Source code : https://github.com/vigatron/vhgguftool  
+Author : V01G04A81 Viktor Glebov
+Source code : https://github.com/vigatron/vhgguftool
 License : MIT
 
 A tool for analyzing `.gguf` files (GGUF v2/v3) and extracting raw data from them.
 It runs either as a console (CLI) tool or as a graphical (Qt6 Widgets) application.
+The graphical interface is started with the `-gui` option, or automatically when no
+CLI command is given.
 
 `vhgguftool` works with a model file in read-only mode: it never modifies the source
 `.gguf` file and only writes the data you explicitly ask it to extract.
 
-- Version: `0.2.0` (pre-1.0)
+- Version: `0.2.2` (pre-1.0)
 - Standard: C++17, CMake >= 3.16
-- GUI: Qt6 Widgets (optional at build time, required for GUI mode)
-- External dependencies: three read-only git submodules under `src/extmods/`
-- Runtime dependencies: Qt6 Widgets (GUI mode only)
+- GUI: Qt6 Widgets, required both at build time and at run time (the executable always
+  creates a `QApplication`, even for pure CLI commands)
+- External dependencies: Qt6 Widgets, three read-only git submodules under
+  `src/extmods/`, and the optional external `pushk2` binary used by the GUI tensor
+  packer
 
 
-## Features
-
-Information display:
-
-- General model information (Summary): GGUF version, tensor count, alignment,
-  data section start, file size.
-- Meta Info (metadata) list: key, value type, entry offset in the file, entry size
-  and the value (for scalar and string types).
-- Tensors list: name, shape, GGML type, offset inside the data section, absolute
-  file offset and data block size in bytes (the GUI shows the size as a compact
-  "smart" string, e.g. `1K`, `5M`, `3G`).
-- Graphical interface (Qt6 Widgets): model file, Metadata and Tensors trees plus a
-  status bar with model name and entry counts; the model can be reloaded from the
-  menu without restarting the application. The tensors tree supports sorting by
-  `Name`, `Type` and `BlockSize` (click a column header); both trees show type
-  codes with a human-readable name (metadata `STRING (8)`, tensors `BF16 (30)`).
-
-Data extraction to a user-specified file:
-
-- A single Meta Info entry value (raw value bytes).
-- Tensor data, entirely or partially (layer range), for rank-1 and rank-2 tensors,
-  as raw 16-bit words (e.g. BF16/F16).
+## Metainfo and Tensors Info
 
 ![img](docs/vhgguftoolpic.png)
+
+
+## BF16 tensor compression with the PushK archiver
+
+The [PushK](https://github.com/vigatron/pushk/tree/main/pushk) archiver (`pushk2`, version 0.1.0 preview) is used for lossless (bit-exact) BF16 tensor compression in the GUI.
+
+
+The current compression results are preliminary: in tests on Qwen3.5 BF16 weight
+vectors the compressed size is about 75–77% of the original size
+(`Ratio %` = compressed / original × 100, the Pack Tensors tab). For the next
+PushK release a remaining size of 60–70% is targeted, together with a configurable
+compression level that trades compression ratio against decompression speed:
+
+- **Maximum compression** — predefined codebooks (static tables) and a richer
+  stream format yield a higher compression ratio, at the cost of a more complex
+  decoder.
+- **FPGA-friendly representation** — a simplified stream layout optimized for
+  real-time decompression in hardware (FPGA): sustained streaming decode that
+  keeps pace with the inference pipeline's weight-consumption rate, with
+  deterministic latency (stall-free weight feed).
+
+![img](docs/scr.png)
+
+
 
 
 ## Command-line parameters
@@ -56,7 +65,7 @@ Data extraction to a user-specified file:
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `-model-file` | File | — | Path to the `.gguf` model file. **Required** for every command except `--help`, `--version` and `-gui` |
+| `-model-file` | File | — | Path to the `.gguf` model file. **Required** for every CLI command except `--help` and `--version`; optional in GUI mode |
 | `-show-model-info` | Flag | off | Show general model information (Summary) |
 | `-show-metadata-list` | Flag | off | Show Meta Info sections |
 | `-show-tensors-list` | Flag | off | Show tensor parameters |
@@ -72,10 +81,12 @@ output order is always: model info → metadata → tensors.
 
 ### Graphical mode
 
-`-gui` starts the Qt6 Widgets interface instead of printing to the console. In this
-mode `-model-file` is optional: the window opens with empty views and a model can be
-loaded later from the "Load Model ..." menu entry. The status bar shows the model
-file name (without path), the number of metadata entries and the number of tensors.
+The graphical interface is started when `-gui` is passed or when **no CLI command is
+given at all**. In GUI mode `-model-file` is optional: the window opens with empty
+views, and a model can be loaded later from the "Load Model ..." menu entry. When
+`-model-file` is provided in GUI mode, the model is loaded at startup. The status bar
+shows the model file name (without path), the number of metadata entries and the
+number of tensors.
 
 ### Meta Info extraction
 
@@ -95,7 +106,7 @@ command fails.
 | `-cmd-extract-tensordata` | Cmd | — | Extract tensor data |
 | `-param-tensor-name` | String | — | Exact tensor name to extract (e.g. `token_embd.weight`) |
 | `-param-tensor-laynum` | Int | `0` | Starting layer (accepted range `0..131072`) |
-| `-param-tensor-laycnt` | Int | `1` | Number of layers to extract, `0` = whole tensor (accepted range `0..131072`) |
+| `-param-tensor-laycnt` | Int | `1` | Number of layers to extract, `0` = all remaining layers (accepted range `0..131072`) |
 | `-param-tensor-only-s` | Flag | off | Keep only the BF16 sign bit of each 16-bit word |
 | `-param-tensor-only-e` | Flag | off | Keep only the BF16 exponent bits of each 16-bit word |
 | `-param-tensor-only-m` | Flag | off | Keep only the BF16 mantissa bits of each 16-bit word |
@@ -107,14 +118,76 @@ per run; when both are given, the metadata command wins.
 The `-param-tensor-only-s/-e/-m` flags are mutually exclusive (passing more than one
 is an error). When one of them is set, tensor data is read as 16-bit words and only
 the selected BF16 field (sign / exponent / mantissa) is written out, one byte per
-value; without any of them the raw 16-bit words are written as-is. These flags apply
-only to 16-bit element types (BF16/F16).
+value; without any of them the raw tensor data bytes are written as-is. These flags
+apply only to 16-bit element types (BF16/F16).
+
+
+## External Dependencies
+
+External libraries under `src/extmods` are included as read-only Git submodules and
+are never modified by this project:
+
+| Library | Version | Repository | Purpose |
+|---------|---------|------------|---------|
+| `vhlibplatform` | 0.5.0 | https://github.com/vigatron/vhlibplatform | Base types (`verr`, `u8/u32/u64`), error reporting, bit helpers |
+| `vhlibargs` | 0.2.1 | https://github.com/vigatron/vhlibargs | Command-line parser (`VHCmdLineParser`) |
+| `vhlibfsys` | 0.1.2 | https://github.com/vigatron/vhlibfsys | Binary file I/O (`VHFile`) |
+
+The `vhlibsvg` submodule entry is commented out in `CMakeLists.txt` and is currently
+not used.
+
+Additional external components that are **not** vendored as submodules:
+
+| Component | Type | Purpose |
+|-----------|------|---------|
+| Qt6 Widgets | System/Qt installation (build and runtime dependency) | Graphical interface and `QApplication` startup for the executable |
+| `pushk2` | External executable, not bundled (optional, runtime for GUI tensor packing) | Compresses BF16 tensor parts into `.pushk` containers; see https://github.com/vigatron/pushk/tree/main/pushk |
+
+
+## Features
+
+Information display:
+
+- General model information (Summary): GGUF version, tensor count, alignment,
+  data section start, file size.
+- Meta Info (metadata) list: key, value type, entry offset in the file, entry size
+  and the value (for scalar and string types).
+- Tensors list: name, shape, GGML type, offset inside the data section, absolute
+  file offset and data block size in bytes (the GUI shows the size as a compact
+  "smart" string, e.g. `1K`, `5M`, `3G`).
+- Graphical interface (Qt6 Widgets) with three tabs: **Meta Info**, **Tensors** and
+  **Pack Tensors**. The menu allows loading another model without restarting the
+  application, and the status bar shows the model file name, metadata count and
+  tensor count. Both Meta Info and Tensors trees show type codes with a
+  human-readable name (metadata `STRING (8)`, tensors `BF16 (30)`). The tensors tree
+  supports sorting by `Name`, `Type` and `BlockSize` (click a column header).
+- BF16 tensor packing in the GUI (**Pack Tensors** tab): lists 2D BF16 tensors with
+  checkboxes and columns `#`, `Name`, `Shape`, `ArraySize`, `Parts`, `Smartsize`,
+  `Packed Size` and `Ratio %`. A **Part Size** selector offers `256`, `512`, `1024`
+  and `2048` elements (default `512`). Pressing **Pack** opens a separate
+  **GGUF Pack Process** window with an output folder selector, `Start` / `Stop` /
+  `Close` buttons, a log view and progress bars. On `Start` the output folder is
+  cleared and each selected tensor is split into parts, saved as raw `.bf16` files
+  under `<outputFolder>/<tensorName>/original/` and compressed with `pushk2` into
+  `<outputFolder>/<tensorName>/compressed/` as `.bf16.pushk` files. After packing,
+  the `Packed Size` and `Ratio %` columns are filled in. The process requires the
+  external `pushk2` binary (searched in `PATH`, `$HOME/bin/pushk2`,
+  `$HOME/bin/pushk2/pushk2` and the current directory). See
+  [`docs/extraction_packing.md`](docs/extraction_packing.md) for details.
+
+Data extraction to a user-specified file:
+
+- A single Meta Info entry value (raw value bytes).
+- Tensor data, entirely or partially (layer range), for rank-1 and rank-2 tensors,
+  as raw bytes (e.g. BF16/F16 16-bit words).
+
+
 
 ## How it works
 
-In CLI mode every invocation (except `--help` / `--version`) reads the whole model
-structure before executing a command. GUI mode (`-gui`) reads the model at startup
-only when `-model-file` is given, and again on every "Load Model ..." action:
+Every run creates a `QApplication` and the main window. The model file is read at
+startup when `-model-file` is provided; in GUI mode it is read again on every
+"Load Model ..." action. CLI commands are executed during window construction:
 
 1. Open the `.gguf` file (`-model-file`).
 2. Parse and validate the header: `GGUF` magic, version (only 2 and 3 are
@@ -130,51 +203,10 @@ only when `-model-file` is given, and again on every "Load Model ..." action:
 Because the whole structure is parsed anyway, any error in the container layout
 (e.g. an unsupported metadata type) is reported before any request is served.
 
-## Requirements
-
-- CMake ≥ 3.16
-- A C++17 compiler (the project is tested with GCC 14)
-- Qt6 (Widgets module) — required to build and run the GUI (`-gui`); the CLI-only
-  build can be produced with `-DVHGGUITOOL_BUILD_CLI=OFF`
-- Ninja (optional, but used by default in the reference build)
-- Git, for cloning submodules
-
 ## Building
 
-The project uses three Git submodules, so clone recursively (or initialize the
-submodules afterwards):
-
-```bash
-git clone --recursive <repository-url> vhgguftool
-cd vhgguftool
-
-# if the repository was cloned without submodules:
-git submodule update --init --recursive
-```
-
-Configure and build with CMake:
-
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-```
-
-The executable is produced as `build/vhgguftool`.
-
-Notes:
-
-- `CMAKE_EXPORT_COMPILE_COMMANDS` is enabled, `build/compile_commands.json` is
-  generated for IDE/clangd integration.
-- The version is defined once in `CMakeLists.txt` (`project(... VERSION 0.2.0 ...)`)
-  and is propagated to the code through the generated header
-  `generated/version_vhgguftool.h` (template: `src/version.h.in`).
-- GUI support requires Qt6; configure CMake with `-DCMAKE_PREFIX_PATH` pointing to
-  your Qt installation if Qt6 is not found automatically. Use
-  `-DVHGGUITOOL_BUILD_CLI=OFF` to skip the GUI and Qt6 dependency entirely.
-- `-show-model-info`, `-show-metadata-list`, `-show-tensors-list` and `-show-all`
-  may be combined; `-show-all` is equivalent to enabling all three.
-- Display commands print to standard output; extraction commands write files and
-  print nothing on success.
+See [`docs/build.md`](docs/build.md) for requirements, submodule initialization and
+build instructions.
 
 ## Output modes
 
@@ -183,8 +215,8 @@ Notes:
   for forward compatibility with a future MCP/JSON mode, but currently the output
   format is always text.
 
-Select the mode with `-format text|json`. Any value other than `json` is treated
-as text, and `json` currently behaves exactly like `text`.
+Select the mode with `-format text|json`. The option is parsed by the CLI but not
+used by the application yet, so every value currently produces text output.
 
 ## Output format
 
@@ -271,14 +303,15 @@ follow the entry's type field in the `.gguf` file.
 ### Tensor extraction
 
 `-cmd-extract-tensordata -param-tensor-name <name> -param-tensor-laynum <from>
--param-tensor-laycnt <count> -save-tensor-file <file>` copies raw 16-bit words
-(little-endian, e.g. BF16 or F16) from the tensor data block:
+-param-tensor-laycnt <count> -save-tensor-file <file>` copies raw tensor data bytes
+from the tensor data block:
 
 - A "layer" is `shape[0]` elements (one row of a rank-2 tensor).
 - `-param-tensor-laynum` — index of the first layer.
-- `-param-tensor-laycnt` — number of layers to copy; `0` means "the whole tensor".
-- Output size = `layers × shape[0] × 2` bytes; a rank-1 tensor requires
-  `-param-tensor-laynum 0`.
+- `-param-tensor-laycnt` — number of layers to copy; `0` means "all remaining
+  layers starting from `laynum`".
+- Output size = `layers × shape[0] × element_size` bytes; a rank-1 tensor requires
+  `-param-tensor-laynum 0` and is always copied as a whole.
 
 Restrictions (the command fails if violated):
 
@@ -288,25 +321,32 @@ Restrictions (the command fails if violated):
 - The whole requested range must be readable; a short read is reported as an error
   and no partial data is written.
 
-No dequantization is performed: quantized tensors are copied as raw words, so the
+No dequantization is performed: quantized tensors are copied as raw bytes, so the
 command is intended for `BF16` / `F16` model files (and for inspecting raw
-storage layout in general).
+storage layout in general). The `-param-tensor-only-s/-e/-m` flags require a
+16-bit element type; with `-param-tensor-only-s` the sign field is additionally
+rendered to standard output as a 2D bit-field visualization.
 
 ## Usage examples
 
-See [`rules/usage_examples.md`](rules/usage_examples.md).
+See [`docs/usage_examples.md`](docs/usage_examples.md).
 
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | `0` | Success (including `--help` / `--version`) |
-| `1` | CLI parsing error, missing `-model-file`, or an uncaught exception (invalid/unsupported GGUF layout) |
+| `1` | CLI parsing error or missing `-model-file` |
 | `2` | Model scan failed (open, header, metadata, tensors or calibration) |
 | `3` | Requested command failed (key/tensor not found, read or write error) |
 
-Diagnostic messages are printed to standard output by the error-reporting helpers
-(and exceptions are printed to standard error by the `main` handler).
+Uncaught C++ exceptions thrown while parsing an invalid container (for example
+`GGUF` magic mismatch, unexpected tensor rank, invalid alignment or offset
+overflow) are not caught by `main`; the process terminates abnormally (typically
+`SIGABRT`, shell exit code `134`) instead of returning a controlled exit code.
+
+Diagnostic messages from the error-reporting helpers are printed to standard
+output; the missing `-model-file` message is printed to standard error.
 
 ## GGUF type codes
 
@@ -328,63 +368,21 @@ Tensor `ggml_type` codes follow the GGML enumeration (`ggml_type` in
 
 ## Project structure
 
-```
-vhgguftool/
-├── CMakeLists.txt              build configuration, version, targets
-├── README.md
-├── AGENTS.md                   project notes for AI agents
-├── models/                     GGUF test models (git-ignored symlinks) and their configs
-├── modelsdata/                 reference dumps of model info for regression checks
-├── rules/                      usage examples (see rules/usage_examples.md)
-├── scripts/                    helper shell scripts for manual testing
-├── src/
-│   ├── main.cpp/.hpp           entry point; CLI parsing and CLI/GUI dispatch
-│   ├── aiplatform.hpp          common types, GGUF value type codes
-│   ├── version.h.in            version header template
-│   ├── mods/
-│   │   ├── cliparams.hpp       parsed CLI arguments structure
-│   │   ├── cli/                CLI description and parsing (vhlibargs)
-│   │   ├── scan/               GGUF model scan pipeline (scan.cpp/.hpp)
-│   │   ├── cmds/
-│   │   │   ├── cmd_run_commands.cpp   display/extraction command dispatch
-│   │   │   └── cmd_show_signs_map.cpp reserved experiment: 2D sign maps
-│   │   ├── misc/
-│   │   │   └── visual.cpp/.hpp   bit-field visualization, sign extraction helpers
-│   │   ├── texttools/          hex/bf16/smart-size formatting helpers
-│   │   ├── gui/                Qt6 Widgets interface
-│   │   │   ├── wnd_main/       main window (mainwindow.cpp/.hpp)
-│   │   │   ├── wdg_statusbar/  status bar (model name, metadata/tensor counts)
-│   │   │   ├── wdg_metadata/   metadata tree widget
-│   │   │   ├── wdg_tensors/    tensors tree widget (smart block size)
-│   │   │   ├── wdg_menu/       main menu (load model, etc.)
-│   │   │   ├── wdg_vlinesep/   vertical separator
-│   │   │   └── wdg_hlinesep/   horizontal separator
-│   │   └── gguf/
-│   │       ├── vhgguf.*        GGUF container reader and dumps
-│   │       ├── vhggufmetainfo.*  metadata entry descriptor
-│   │       ├── vhgguftensor.*    tensor descriptor
-│   │       ├── vhggufio.hpp      little-endian primitives, GGUF strings
-│   │       ├── vhggufparam.hpp   legacy metadata container
-│   │       └── ggml_type.hpp     GGML tensor type enumeration
-│   └── extmods/                external submodules (read-only)
-└── build/                      CMake build directory (git-ignored)
-```
+The complete file and directory tree is documented in a separate document:
+[`docs/project_structure.md`](docs/project_structure.md).
 
-## Dependencies and submodules
+Overview of the main directories:
 
-External libraries live in `src/extmods` and are included as Git submodules
-(read-only, never edited by this project):
-
-| Submodule | Purpose |
+| Directory | Purpose |
 |-----------|---------|
-| `vhlibplatform` | base types (`verr`, `u8/u32/u64`), error reporting, bit helpers |
-| `vhlibargs` | command-line parser (`VHCmdLineParser`) |
-| `vhlibfsys` | binary file I/O (`VHFile`) |
-
-In addition, the GUI (`-gui`) depends on **Qt6 Widgets**, which is provided by the
-system/Qt installation and is not vendored as a submodule.
-
-The commented-out `vhlibsvg` submodule is currently not used.
+| `src/` | Source code: entry point (`main.cpp`), GGUF core (`mods/gguf/`), CLI (`mods/cli/`, `mods/cmds/`), Qt6 GUI (`mods/gui/`), `pushk2` wrapper (`mods/pushk_caller/`), helper utilities (`mods/misc/`, `mods/texttools/`), icon database (`iconsdb/`) |
+| `src/extmods/` | External git submodules (read-only): `vhlibplatform`, `vhlibargs`, `vhlibfsys` |
+| `docs/` | Documentation: `build.md`, `extraction_packing.md`, `project_structure.md`, `usage_examples.md` |
+| `models/` | Test `.gguf` models (git-ignored symlinks and configs) |
+| `modelsdata/` | Reference dumps for regression checks |
+| `scripts/` | Helper scripts for manual testing |
+| `icons/` | Original SVG icons (Feather Icons, MIT) |
+| `extracted/`, `results/`, `tmp/` | Temporary and output directories |
 
 ## Limitations
 
@@ -394,11 +392,15 @@ The commented-out `vhlibsvg` submodule is currently not used.
 - Metadata extraction returns raw bytes, not converted values; for arrays the
   element-type/count header is included.
 - Tensor extraction supports only rank-1 and rank-2 tensors, does not dequantize,
-  and interprets data as 16-bit words.
-- `-param-tensor-laycnt 0` means "whole tensor"; combining it with a non-zero
-  `-param-tensor-laynum` is not a defined layer range.
+  and copies raw data bytes; the BF16 field flags apply only to 16-bit element
+  types.
+- `-param-tensor-laycnt 0` means "all remaining layers starting from `laynum`";
+  a rank-1 tensor requires `-param-tensor-laynum 0` and ignores `laycnt`.
 - Only one command is executed per run; display flags can be combined with only
   one extraction command in practice.
+- The GUI **Pack Tensors** tab requires the external `pushk2` executable, handles
+  only 2D BF16 tensors, and clears the selected output folder before packing; the
+  **Test** button in Pack Control is not wired to any action yet.
 - `src/mods/cmds/cmd_show_signs_map` / `src/mods/misc/visual` contain experimental
   helpers that are not wired to the command line yet.
 - The built-in `--help` text for `-show-tensors-list` currently says
@@ -409,4 +411,14 @@ The commented-out `vhlibsvg` submodule is currently not used.
 
 This project is licensed under the MIT License. See the `LICENSE` file for details.
 
-(C) 2026 Viktor Glebov / V01G04A81
+### Third-party assets: icons
+
+The GUI uses built-in SVG icons sourced from
+[Feather Icons](https://github.com/feathericons/feather), which are distributed
+under the [MIT License](https://github.com/feathericons/feather/blob/master/LICENSE).
+The SVG files are packed into `src/iconsdb/vhiconsdb.cpp` by the generator script
+`scripts/generate_icons.py` and exposed through the `VHIconsDB` class by icon id
+(e.g. `layers`, `type`, `package`). No modifications were made to the original
+icon designs; they are embedded as-is in the application binary.
+
+Copyright 2026 V01G04A81
